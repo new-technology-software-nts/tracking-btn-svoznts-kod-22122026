@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>Tracking: Svoz 22.12.2026</title>
+  <style>
+    :root {
+      --bg-base: #F2F2F7;
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-shadow: 0 12px 34px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+
+      --text-primary: #111827;
+      --text-secondary: #5B6475;
+      --text-tertiary: #8E95A5;
+
+      --ios-blue: #007AFF;
+      --ios-green: #24B450;
+      --ios-green-dark: #15803D;
+      --ios-orange: #FF9500;
+      --ios-orange-dark: #C26D00;
+      --ios-red: #FF3B30;
+      --ios-red-dark: #D92B22;
+
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-sm: 14px;
+      --spring: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(at 8% 0%, rgba(0, 122, 255, 0.14) 0px, transparent 48%),
+        radial-gradient(at 92% 10%, rgba(36, 180, 80, 0.10) 0px, transparent 44%),
+        radial-gradient(at 50% 100%, rgba(255, 149, 0, 0.08) 0px, transparent 52%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(42px, env(safe-area-inset-bottom));
+    }
+
+    /* Loading Screen */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(242, 242, 247, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      z-index: 900;
+      transition: opacity 0.35s var(--spring), visibility 0.35s;
+    }
+
+    .loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .ios-spinner {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 3.5px solid rgba(0, 122, 255, 0.18);
+      border-top-color: var(--ios-blue);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Overview Glass Card */
+    .hero-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1.5px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 22px 20px;
+      box-shadow: var(--glass-shadow);
+      margin-bottom: 22px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(1.45rem, 5vw, 1.95rem);
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(0, 122, 255, 0.11);
+      color: var(--ios-blue);
+      font-size: 0.76rem;
+      font-weight: 750;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ios-blue);
+      box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.55);
+      animation: pulse-blue 1.8s infinite;
+    }
+
+    @keyframes pulse-blue {
+      0% { box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(0, 122, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 122, 255, 0); }
+    }
+
+    .route-status {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .route-status.open {
+      background: rgba(36, 180, 80, 0.13);
+      color: var(--ios-green-dark);
+    }
+
+    .route-status.closed {
+      background: rgba(255, 149, 0, 0.15);
+      color: var(--ios-orange-dark);
+    }
+
+    .eta-box {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      font-size: 0.95rem;
+      line-height: 1.48;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .eta-box.delayed {
+      background: rgba(255, 149, 0, 0.11);
+      border-color: rgba(255, 149, 0, 0.28);
+      color: #7C3E00;
+    }
+
+    .eta-box.today-live {
+      background: rgba(0, 122, 255, 0.08);
+      border-color: rgba(0, 122, 255, 0.22);
+    }
+
+    .relative-update-box {
+      margin-top: 10px;
+      padding: 11px 15px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.04);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .relative-update-box strong {
+      color: var(--text-primary);
+      font-weight: 800;
+    }
+
+    /* Shipment Cards */
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .track-card {
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      border: 1.5px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* Colored Status Bars */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      color: #fff;
+    }
+
+    .status-banner.orange {
+      background: linear-gradient(135deg, #FF9F0A 0%, #E07A00 100%);
+    }
+
+    .status-banner.red {
+      background: linear-gradient(135deg, #FF453A 0%, #D92B22 100%);
+    }
+
+    .status-banner.blue {
+      background: linear-gradient(135deg, #0A84FF 0%, #0066D6 100%);
+    }
+
+    .status-banner.green {
+      background: linear-gradient(135deg, #30D158 0%, #1F9D45 100%);
+    }
+
+    .status-icon-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.20);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .status-text-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .status-main-label {
+      font-size: 0.93rem;
+      font-weight: 780;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+    }
+
+    .status-sub-label {
+      margin-top: 4px;
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.18);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    /* Dynamic Animated Icons */
+    /* 1) Rotating Analog Clock */
+    .clock-minute-hand {
+      transform-origin: 12px 12px;
+      animation: clockSpin 2.6s linear infinite;
+    }
+
+    .clock-hour-hand {
+      transform-origin: 12px 12px;
+      animation: clockSpin 14s linear infinite;
+    }
+
+    @keyframes clockSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* 2) Driving Delivery Van */
+    .van-body {
+      animation: vanBounce 0.55s ease-in-out infinite alternate;
+    }
+
+    .van-wheel {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .van-speed-line {
+      animation: speedDash 0.85s linear infinite;
+    }
+
+    @keyframes vanBounce {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-1.4px); }
+    }
+
+    @keyframes speedDash {
+      0% { transform: translateX(6px); opacity: 0; }
+      35% { opacity: 0.95; }
+      100% { transform: translateX(-8px); opacity: 0; }
+    }
+
+    /* Card Content & Timeline */
+    .card-body {
+      padding: 16px 18px 18px;
+    }
+
+    .shipment-title {
+      margin: 0 0 14px;
+      font-size: 1.07rem;
+      font-weight: 780;
+      letter-spacing: -0.02em;
+      line-height: 1.32;
+      color: var(--text-primary);
+    }
+
+    .history-heading {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-tertiary);
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.05);
+    }
+
+    .history-item:last-child {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: rgba(0, 122, 255, 0.16);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .history-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(36, 180, 80, 0.15);
+      color: var(--ios-green-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .history-check svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .history-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-text {
+      font-size: 0.93rem;
+      font-weight: 680;
+      color: var(--text-primary);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .history-time {
+      margin-top: 3px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-empty {
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.035);
+      font-size: 0.86rem;
+      font-weight: 550;
+      color: var(--text-tertiary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loadingScreen" class="loading-screen">
+    <div class="ios-spinner"></div>
+    <div style="font-weight: 700; color: var(--text-secondary);">Načítání sledování zásilek…</div>
+  </div>
+
+  <main id="app" class="app-shell" style="display:none;"></main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzJdco8WgJbkrcTUaM52jS_k1xObGUqxc",
+      authDomain: "svoz2212.firebaseapp.com",
+      databaseURL: "https://svoz2212-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "svoz2212",
+      storageBucket: "svoz2212.firebasestorage.app",
+      messagingSenderId: "516782759826",
+      appId: "1:516782759826:web:709872b0a9785ec8d3eb4b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const rootRef = ref(db);
+
+    const appEl = document.getElementById("app");
+    const loadingEl = document.getElementById("loadingScreen");
+
+    const DELAY_THRESHOLD = new Date(2026, 11, 22, 6, 45, 0);
+    const DELIVERED_THRESHOLD = new Date(2026, 11, 22, 19, 30, 0);
+
+    let dbState = null;
+    let lastFlags = { isAfter645: null, isDeliveredTime: null };
+
+    // SVG Icons (static + dynamic animated)
+    const ICONS = {
+      clockAnimated: `
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9.5"/>
+          <line class="clock-hour-hand" x1="12" y1="12" x2="12" y2="7.5" stroke-width="2.4"/>
+          <line class="clock-minute-hand" x1="12" y1="12" x2="16.5" y2="12" stroke-width="2"/>
+          <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+        </svg>
+      `,
+      cancelStatic: `
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9.5"/>
+          <path d="m15 9-6 6"/>
+          <path d="m9 9 6 6"/>
+        </svg>
+      `,
+      packageStatic: `
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m7.5 4.27 9 5.15"/>
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+          <path d="m3.3 7 8.7 5 8.7-5"/>
+          <path d="M12 22V12"/>
+        </svg>
+      `,
+      vanAnimated: `
+        <svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line class="van-speed-line" x1="1" y1="9" x2="4.5" y2="9" stroke-width="1.8"/>
+          <line class="van-speed-line" x1="0" y1="13" x2="3.5" y2="13" stroke-width="1.8" style="animation-delay:0.35s"/>
+          <g class="van-body">
+            <path d="M17 17V6a1.5 1.5 0 0 0-1.5-1.5H7A1.5 1.5 0 0 0 5.5 6v10a1 1 0 0 0 1 1H8"/>
+            <path d="M18 17h-6"/>
+            <path d="M22.5 17H24a1 1 0 0 0 1-1v-3.2a1 1 0 0 0-.22-.62l-2.9-3.56a1 1 0 0 0-.78-.37H17"/>
+          </g>
+          <g class="van-wheel">
+            <circle cx="10" cy="17.5" r="2.2"/>
+            <line x1="10" y1="15.7" x2="10" y2="19.3" stroke-width="1.2"/>
+          </g>
+          <g class="van-wheel">
+            <circle cx="20.2" cy="17.5" r="2.2"/>
+            <line x1="20.2" y1="15.7" x2="20.2" y2="19.3" stroke-width="1.2"/>
+          </g>
+        </svg>
+      `,
+      deliveredStatic: `
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9.5"/>
+          <path d="m8.5 12.2 2.4 2.4 4.8-5.1"/>
+        </svg>
+      `,
+      checkSmall: `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"/>
+        </svg>
+      `
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatDateTime(ts) {
+      if (!ts) return "";
+      const d = new Date(Number(ts));
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getHistoryArray(shipment) {
+      if (!shipment || !shipment.history) return [];
+      const arr = Array.isArray(shipment.history)
+        ? shipment.history.filter(Boolean)
+        : Object.values(shipment.history).filter(Boolean);
+      return arr.sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+    }
+
+    // Najde nejnovější časovou značku změny stavu napříč celým systémem
+    function getLatestSystemTimestamp(state, isDeliveredTime) {
+      const meta = state?.meta || {};
+      const timestamps = [];
+
+      const pushTs = (val) => {
+        const num = Number(val);
+        if (Number.isFinite(num) && num > 0) {
+          timestamps.push(num);
+        }
+      };
+
+      // Globální stavy systému
+      pushTs(meta.routeClosedAt);
+      pushTs(meta.courierDepartedAt);
+      pushTs(meta.deliveryDispatchedAt);
+
+      // Stavy a historie všech zásilek
+      const shipments = Object.values(state?.shipments || {});
+      let hasNonCancelled = false;
+
+      for (const s of shipments) {
+        if (!s) continue;
+        const isCancelled = s.status === "cancelled";
+        if (!isCancelled) hasNonCancelled = true;
+
+        pushTs(s.readyAt);
+        pushTs(s.cancelledAt);
+
+        if (!isCancelled) {
+          const hist = getHistoryArray(s);
+          for (const item of hist) {
+            pushTs(item.timestamp);
+          }
+        }
+      }
+
+      // Automatický stav "Doručeno" od 22.12.2026 19:30
+      if (isDeliveredTime && hasNonCancelled) {
+        pushTs(DELIVERED_THRESHOLD.getTime());
+      }
+
+      if (timestamps.length === 0) return null;
+      return Math.max(...timestamps);
+    }
+
+    // Výpočet a české skloňování uplynulého času podle zadání
+    function formatElapsedCzech(fromTs, nowDate) {
+      const diffMs = Math.max(0, nowDate.getTime() - Number(fromTs));
+      const totalMinutes = Math.floor(diffMs / 60000);
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = totalMinutes % 60;
+
+      if (hours === 0) {
+        if (mins <= 1) return "chvílí";
+        return `${mins} minutami`;
+      }
+
+      const hourWord = hours === 1 ? "1 hodinou" : `${hours} hodinami`;
+
+      // 0 nebo 1 minuta u celých hodin se zaokrouhluje na celé hodiny
+      if (mins <= 1) {
+        return hourWord;
+      }
+
+      return `${hourWord} a ${mins} minutami`;
+    }
+
+    function updateRelativeTimeOnly() {
+      if (!dbState) return;
+      const now = new Date();
+      const isAfter645 = now >= DELAY_THRESHOLD;
+      const isDeliveredTime = now >= DELIVERED_THRESHOLD;
+
+      // Při překročení 6:45 nebo 19:30 překreslit celou stránku
+      if (isAfter645 !== lastFlags.isAfter645 || isDeliveredTime !== lastFlags.isDeliveredTime) {
+        render();
+        return;
+      }
+
+      const meta = dbState.meta || {};
+      const courierDeparted = Boolean(meta.courierDeparted && meta.courierDepartedAt);
+      if (!courierDeparted) return;
+
+      const el = document.getElementById("relativeTimeValue");
+      if (!el) return;
+
+      const latestTs = getLatestSystemTimestamp(dbState, isDeliveredTime);
+      if (latestTs) {
+        el.textContent = formatElapsedCzech(latestTs, now);
+      }
+    }
+
+    function render() {
+      if (!dbState) return;
+      appEl.style.display = "block";
+      loadingEl.classList.add("hidden");
+
+      const now = new Date();
+      const meta = dbState.meta || {};
+      const shipments = Object.values(dbState.shipments || {})
+        .sort((a, b) => (a.userOrder || a.adminOrder || 0) - (b.userOrder || b.adminOrder || 0));
+
+      const isAfter645 = now >= DELAY_THRESHOLD;
+      const isDeliveredTime = now >= DELIVERED_THRESHOLD;
+      lastFlags = { isAfter645, isDeliveredTime };
+
+      const courierDeparted = Boolean(meta.courierDeparted && meta.courierDepartedAt);
+      const latestSystemTs = courierDeparted ? getLatestSystemTimestamp(dbState, isDeliveredTime) : null;
+
+      // Stav logistické trasy
+      const routeStatusHtml = meta.routeClosed
+        ? `<div class="route-status closed">Logistická trasa uzavřena</div>`
+        : `<div class="route-status open">Logistická trasa otevřena (režimy změn)</div>`;
+
+      // Předpokládaný termín doručení
+      let etaHtml = "";
+      if (courierDeparted) {
+        etaHtml = `
+          <div class="eta-box today-live">
+            Předpokládaný termín doručení je <strong>dnes do 19:30</strong>
+          </div>
+        `;
+      } else if (isAfter645) {
+        etaHtml = `
+          <div class="eta-box delayed">
+            Omlouváme se za zpoždění. Původní termín byl dnes do 15:00. Bohužel i nám to občas nevyjde a vaše objednávka se zpozdí. Nový předpokládaný termín doručení je 4.1.2027 do 17:00.
+          </div>
+        `;
+      } else {
+        etaHtml = `
+          <div class="eta-box">
+            Předpokládaný termín doručení je 22.12.2026 do 15:00
+          </div>
+        `;
+      }
+
+      // Čas od poslední změny stavu napříč celým systémem (zobrazuje se až po odjezdu z Čertoryje)
+      const relativeTimeHtml = (courierDeparted && latestSystemTs)
+        ? `
+          <div class="relative-update-box">
+            Poslední změna stavu objednávky proběhla zhruba před <strong id="relativeTimeValue">${escapeHtml(formatElapsedCzech(latestSystemTs, now))}</strong>
+          </div>
+        `
+        : "";
+
+      // Karty jednotlivých zásilek
+      const cardsHtml = shipments.map(s => {
+        const st = s.status || "pending";
+        const isCancelled = st === "cancelled";
+        const isReady = st === "ready";
+
+        const hist = getHistoryArray(s).map(item => ({
+          text: item.text,
+          timeStr: formatDateTime(item.timestamp)
+        }));
+
+        const hasSvezeno = hist.some(h => h.text === "Svezeno") || hist.length > 0;
+
+        // Virtuální stav "Doručeno" od 22.12.2026 19:30 (pouze pro nestornované)
+        if (!isCancelled && isDeliveredTime) {
+          hist.push({
+            text: "Doručeno",
+            timeStr: "22.12.2026, 19:30"
+          });
+        }
+
+        // Barevný pruh, ikona a popisek dle aktuálního stavu
+        let barColor = "orange";
+        let iconHtml = ICONS.clockAnimated;
+        let statusLabel = "Čekáme na dodání dopravcem";
+        let subLabelHtml = "";
+
+        if (isCancelled) {
+          barColor = "red";
+          iconHtml = ICONS.cancelStatic;
+          statusLabel = "Stornováno. Dopravce nedoručil zásilku včas a proto jsme ji museli stornovat. Bude doručena 2027 po Vašem požadavku.";
+        } else if (isDeliveredTime) {
+          barColor = "blue";
+          iconHtml = ICONS.deliveredStatic;
+          statusLabel = "Doručeno";
+        } else if (hasSvezeno) {
+          barColor = "green";
+          iconHtml = ICONS.vanAnimated;
+          statusLabel = "Zásilka je na cestě k Vám!";
+        } else if (isReady) {
+          barColor = "blue";
+          iconHtml = ICONS.packageStatic;
+          statusLabel = courierDeparted ? "Zásilka se dnes doručuje" : "Připraveno k dodání";
+        }
+
+        // Menší globální označení svozu po uzavření posledního stavu v adminu (u všech nestornovaných před doručením)
+        if (!isCancelled && !isDeliveredTime && meta.deliveryDispatched && meta.deliveryMethodText) {
+          subLabelHtml = `<div class="status-sub-label">${escapeHtml(meta.deliveryMethodText)}</div>`;
+        }
+
+        // Chronologická historie stavů (nejstarší nahoře -> nejnovější dole)
+        const historyListHtml = hist.length > 0
+          ? `
+            <ul class="history-list">
+              ${hist.map(h => `
+                <li class="history-item">
+                  <span class="history-check">${ICONS.checkSmall}</span>
+                  <div class="history-content">
+                    <div class="history-text">${escapeHtml(h.text)}</div>
+                    <div class="history-time">${escapeHtml(h.timeStr)}</div>
+                  </div>
+                </li>
+              `).join("")}
+            </ul>
+          `
+          : `<div class="history-empty">Historii uvidíte od chvíle, kdy začneme zásilku zpracovávat</div>`;
+
+        return `
+          <article class="track-card">
+            <div class="status-banner ${barColor}">
+              <div class="status-icon-wrap">${iconHtml}</div>
+              <div class="status-text-wrap">
+                <div class="status-main-label">${escapeHtml(statusLabel)}</div>
+                ${subLabelHtml}
+              </div>
+            </div>
+            <div class="card-body">
+              <h2 class="shipment-title">${escapeHtml(s.name)}</h2>
+              <div class="history-heading">Historie stavů:</div>
+              ${historyListHtml}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      appEl.innerHTML = `
+        <header class="hero-card">
+          <div class="hero-top">
+            <h1 class="hero-title">Tracking: Svoz 22.12.2026</h1>
+            <span class="live-badge"><span class="live-dot"></span>Aktualizace v reálném čase</span>
+          </div>
+          ${routeStatusHtml}
+          ${etaHtml}
+          ${relativeTimeHtml}
+        </header>
+
+        <section class="cards-stack">
+          ${cardsHtml}
+        </section>
+      `;
+    }
+
+    // Živý odběr změn z Firebase RTDB (pouze čtení)
+    onValue(rootRef, (snapshot) => {
+      dbState = snapshot.val();
+      if (!dbState) {
+        loadingEl.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-secondary); font-weight:700;">Databáze zatím neobsahuje data. Otevřete nejprve admin.html.</div>`;
+        return;
+      }
+      render();
+    }, (err) => {
+      console.error("Chyba čtení z Firebase:", err);
+      loadingEl.innerHTML = `<div style="padding:20px; text-align:center; color:#FF3B30; font-weight:700;">Chyba připojení k databázi.</div>`;
+    });
+
+    // Plynulá aktualizace uplynulého času a hlídání milníků 6:45 / 19:30 každých 5 sekund
+    setInterval(updateRelativeTimeOnly, 5000);
+  </script>
+</body>
+</html>
